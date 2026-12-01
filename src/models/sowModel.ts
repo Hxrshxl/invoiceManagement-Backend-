@@ -37,7 +37,7 @@ Sow.init(
       allowNull: false,
     },
     totalValue: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(14, 2),
       allowNull: false,
     },
     currency: {

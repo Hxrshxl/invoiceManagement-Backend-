@@ -56,15 +56,15 @@ Invoice.init(
       defaultValue: "Drafted",
     },
     totalInvoiceValue: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(14, 2),
       allowNull: false,
     },
     invoiceAmount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(14, 2),
       allowNull: false,
     },
     invoiceTaxAmount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(14, 2),
       allowNull: false,
       defaultValue: 0,
     },

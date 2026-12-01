@@ -47,15 +47,15 @@ SowPaymentPlanLineItem.init(
       allowNull: false,
     },
     rate: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(14, 4),
       allowNull: false,
     },
     unit: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(14, 4),
       allowNull: false,
     },
     total: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(14, 2),
       allowNull: false,
     },
   },

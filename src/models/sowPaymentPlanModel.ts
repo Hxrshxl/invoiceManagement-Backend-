@@ -40,7 +40,7 @@ SowPaymentPlan.init(
       allowNull: false,
     },
     totalActualAmount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(14, 2),
       allowNull: false,
     },
   },

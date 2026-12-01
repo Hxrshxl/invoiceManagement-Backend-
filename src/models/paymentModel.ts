@@ -36,7 +36,7 @@ Payment.init(
       allowNull: false,
     },
     forExAmount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(14, 2),
       allowNull: false,
       defaultValue: 0,
     },
@@ -45,7 +45,7 @@ Payment.init(
       allowNull: false,
     },
     indianAmount: {
-      type: DataTypes.FLOAT,
+      type: DataTypes.DECIMAL(14, 2),
       allowNull: false,
       defaultValue: 0,
     },

@@ -5,6 +5,7 @@ import logger from "./config/logger";
 import envConfig from "./config/envConfig";
 import sequelize from "./postgresDB/pgConfig";
 import TYPES from "./types/inversifyTypes";
+import { runMigrations } from "./postgresDB/migrate";
 
 // ─── Models ───────────────────────────────────────────────────────────────────
 import "./models/index";
@@ -137,8 +138,8 @@ const startServer = async (): Promise<void> => {
     await sequelize.authenticate();
     logger.info("Database connection established successfully");
 
-    await sequelize.sync({ alter: true });
-    logger.info("Database synced successfully");
+    const applied = await runMigrations(sequelize, logger);
+    logger.info(applied.length ? `Applied ${applied.length} migration(s)` : "Database schema is up to date");
 
     app.listen(envConfig.port, () => {
       logger.info(`Server running on port ${envConfig.port}`);
