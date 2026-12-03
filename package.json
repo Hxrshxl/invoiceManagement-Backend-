@@ -2,11 +2,13 @@
   "name": "organization-invoice-management-system",
   "version": "1.0.0",
   "description": "Organization Invoice Management System",
-  "main": "dist/app.js",
+  "main": "dist/server.js",
   "scripts": {
-    "dev": "nodemon --watch src --ext ts --exec ts-node -r tsconfig-paths/register src/app.ts",
+    "dev": "nodemon --watch src --ext ts --exec ts-node -r tsconfig-paths/register src/server.ts",
     "build": "tsc",
-    "start": "node dist/app.js",
+    "start": "node dist/server.js",
+    "migrate": "ts-node src/postgresDB/migrate.ts",
+    "migrate:prod": "node dist/postgresDB/migrate.js",
     "dump:src": "node scripts/dump-src-to-txt.js"
   },
   "dependencies": {
