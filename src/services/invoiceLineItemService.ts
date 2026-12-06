@@ -1,6 +1,7 @@
 import { injectable, inject } from "inversify";
 import { Logger } from "winston";
 import TYPES from "../types/inversifyTypes";
+import { lineTotalMatches, round2, sumMoney } from "../common/money";
 import InvoiceLineItem from "../models/invoiceLineItemModel";
 import { CreateInvoiceLineItemDto } from "../dto/createInvoiceLineItemDto";
 import { UpdateInvoiceLineItemDto } from "../dto/updateInvoiceLineItemDto";
@@ -26,6 +27,12 @@ class InvoiceLineItemService {
     if (!existingInvoice) {
       throw { status: 404, message: "Invoice not found" };
     }
+    if (existingInvoice.status !== "Drafted") {
+      throw { status: 409, message: `Line items can only be added to Drafted invoices; this one is ${existingInvoice.status}` };
+    }
+    if (!lineTotalMatches(dto.rate, dto.unit, dto.total)) {
+      throw { status: 400, message: `total (${dto.total}) must equal rate x unit (${round2(dto.rate * dto.unit)})` };
+    }
 
     const invoiceLineItem            = new InvoiceLineItem();
     invoiceLineItem.invoiceId        = existingInvoice.id;  // ✅ use resolved .id internally
@@ -33,11 +40,18 @@ class InvoiceLineItemService {
     invoiceLineItem.particular       = dto.particular;
     invoiceLineItem.rate             = dto.rate;
     invoiceLineItem.unit             = dto.unit;
-    invoiceLineItem.total            = dto.total;
+    invoiceLineItem.total            = round2(dto.total);
     invoiceLineItem.version          = 1;
     invoiceLineItem.archive          = false;
 
-      const created = await this.invoiceLineItemDbService.createInvoiceLineItem(invoiceLineItem);
+      // Add the line and bring the invoice totals in line with its items, in one transaction.
+      const existingItems = ((existingInvoice as any).InvoiceLineItems as InvoiceLineItem[]) ?? [];
+      const created = await this.invoiceDbService.withTransaction(async (transaction) => {
+        const saved = await this.invoiceLineItemDbService.createInvoiceLineItem(invoiceLineItem, { transaction });
+        const amount = sumMoney([...existingItems.map((li) => li.total), saved.total]);
+        await this.invoiceDbService.updateInvoiceTotals(existingInvoice.id!, amount, { transaction });
+        return saved;
+      });
       this.logger.info(`Invoice Line Item created with id: ${created.id}`);
 
       return {
@@ -52,6 +66,14 @@ class InvoiceLineItemService {
       this.logger.error("Error creating invoice line item", error);
       throw error.status ? error : { status: 500, message: "Failed to create invoice line item" };
     }
+  }
+
+  async getInvoiceLineItemsByInvoiceUId(invoiceUId: string): Promise<IInvoiceLineItem[]> {
+    const invoice = await this.invoiceDbService.findInvoiceByUId(invoiceUId);
+    if (!invoice) {
+      throw { status: 404, message: "Invoice not found" };
+    }
+    return this.getInvoiceLineItemsByInvoiceId(invoice.id!);
   }
 
   async getInvoiceLineItemsByInvoiceId(invoiceId: string): Promise<IInvoiceLineItem[]> {

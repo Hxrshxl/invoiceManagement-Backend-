@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsNumber } from "class-validator";
+import { IsString, IsNotEmpty, IsNumber, Min } from "class-validator";
 
 export class CreateSowPaymentPlanLineItemDto {
   @IsString()
@@ -18,14 +18,17 @@ export class CreateSowPaymentPlanLineItemDto {
   particular: string;
 
   @IsNumber()
+  @Min(0)
   @IsNotEmpty()
   rate: number;
 
   @IsNumber()
+  @Min(0)
   @IsNotEmpty()
   unit: number;
 
   @IsNumber()
+  @Min(0)
   @IsNotEmpty()
   total: number;
 }

@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsNumber, IsDateString, IsArray } from "class-validator";
+import { IsString, IsNotEmpty, IsNumber, IsDateString, IsArray, Min } from "class-validator";
 
 export class CreateSowDto {
   @IsString()
@@ -10,6 +10,7 @@ export class CreateSowDto {
   title: string;
 
   @IsNumber()
+  @Min(0)
   @IsNotEmpty()
   totalValue: number;
 

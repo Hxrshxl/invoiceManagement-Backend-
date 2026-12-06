@@ -1,4 +1,4 @@
-import { IsBoolean, IsDateString, IsNotEmpty, IsNumber, IsOptional, IsString } from "class-validator";
+import { IsBoolean, IsDateString, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from "class-validator";
 
 export class CreatePaymentDto {
   @IsString()
@@ -10,6 +10,7 @@ export class CreatePaymentDto {
   paymentDate: Date;
 
   @IsNumber()
+  @Min(0)
   forExAmount: number;
 
   @IsString()
@@ -17,6 +18,7 @@ export class CreatePaymentDto {
   currency: string;
 
   @IsNumber()
+  @Min(0)
   indianAmount: number;
 
   @IsBoolean()

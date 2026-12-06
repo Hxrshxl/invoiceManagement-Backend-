@@ -1,4 +1,7 @@
 import { injectable } from "inversify";
+import { Transaction } from "sequelize";
+import sequelize from "./pgConfig";
+import { sumMoney } from "../common/money";
 import Organization from "../models/organizationModel";
 import Customer from "../models/customerModel";
 import Sow from "../models/sowModel";
@@ -16,6 +19,7 @@ import {
   IInvoiceDbService,
   IInvoiceLineItemDbService,
   IPaymentDbService,
+  TxOptions,
 } from "./pgInterface";
 
 // ─── ORGANIZATION DB SERVICE ──────────────────────────────────────────────────
@@ -135,6 +139,10 @@ export class CustomerDbService implements ICustomerDbService {
     return await Customer.findOne({
       where: { id, archive: false },
     });
+  }
+
+  async findCustomerAnyVersionById(id: string): Promise<Customer | null> {
+    return await Customer.findByPk(id);
   }
 
   async findCustomerByUId(customerUId: string): Promise<Customer | null> {
@@ -261,6 +269,10 @@ export class SowDbService implements ISowDbService {
     return await Sow.findOne({
       where: { id, archive: false },
     });
+  }
+
+  async findSowAnyVersionById(id: string): Promise<Sow | null> {
+    return await Sow.findByPk(id);
   }
 
   async findSowByUId(sowUId: string): Promise<Sow | null> {
@@ -488,10 +500,15 @@ export class SowPaymentPlanDbService implements ISowPaymentPlanDbService {
   }
 
   async getTotalPlannedAmountBySowId(sowId: string): Promise<number> {
+    const sow = await Sow.findByPk(sowId, { attributes: ["sowUId"] });
+    const sowIds = sow
+      ? (await Sow.findAll({ where: { sowUId: sow.sowUId }, attributes: ["id"] })).map((v) => v.id)
+      : [sowId];
     const plans = await SowPaymentPlan.findAll({
-      where: { sowId, archive: false },
+      where: { sowId: sowIds, archive: false },
+      attributes: ["totalActualAmount"],
     });
-    return plans.reduce((sum, plan) => sum + plan.totalActualAmount, 0);
+    return sumMoney(plans.map((plan) => plan.totalActualAmount));
   }
 
   async archiveSowPaymentPlan(id: string): Promise<SowPaymentPlan> {
@@ -555,6 +572,14 @@ export class SowPaymentPlanLineItemDbService implements ISowPaymentPlanLineItemD
     });
   }
 
+  async getLineItemsTotalByPlanId(sowPaymentPlanId: string): Promise<number> {
+    const items = await SowPaymentPlanLineItem.findAll({
+      where: { sowPaymentPlanId, archive: false },
+      attributes: ["total"],
+    });
+    return sumMoney(items.map((item) => item.total));
+  }
+
   async archiveSowPaymentPlanLineItem(id: string): Promise<SowPaymentPlanLineItem> {
     const lineItem = await SowPaymentPlanLineItem.findOne({
       where: { id, archive: false },
@@ -570,8 +595,12 @@ export class SowPaymentPlanLineItemDbService implements ISowPaymentPlanLineItemD
 @injectable()
 export class InvoiceDbService implements IInvoiceDbService {
 
-  async createInvoice(invoice: Invoice): Promise<Invoice> {
-    return await invoice.save();
+  async withTransaction<T>(work: (transaction: Transaction) => Promise<T>): Promise<T> {
+    return await sequelize.transaction(work);
+  }
+
+  async createInvoice(invoice: Invoice, options: TxOptions = {}): Promise<Invoice> {
+    return await invoice.save({ transaction: options.transaction });
   }
 
   async findAllInvoices(): Promise<Invoice[]> {
@@ -679,14 +708,26 @@ export class InvoiceDbService implements IInvoiceDbService {
     return await invoice.save();
   }
 
-  async updateInvoicePayment(id: string, paymentId: string, paymentDate: Date): Promise<Invoice> {
+  async updateInvoicePayment(id: string, paymentId: string, paymentDate: Date, options: TxOptions = {}): Promise<Invoice> {
     const invoice = await Invoice.findOne({
       where: { id, archive: false },
+      transaction: options.transaction,
     });
     if (!invoice) throw { status: 404, message: "Invoice not found" };
     invoice.paymentId         = paymentId;
     invoice.paymentReceivedOn = paymentDate;
-    return await invoice.save();
+    return await invoice.save({ transaction: options.transaction });
+  }
+
+  async updateInvoiceTotals(id: string, invoiceAmount: number, options: TxOptions = {}): Promise<Invoice> {
+    const invoice = await Invoice.findOne({
+      where: { id, archive: false },
+      transaction: options.transaction,
+    });
+    if (!invoice) throw { status: 404, message: "Invoice not found" };
+    invoice.invoiceAmount     = invoiceAmount;
+    invoice.totalInvoiceValue = sumMoney([invoiceAmount, invoice.invoiceTaxAmount]);
+    return await invoice.save({ transaction: options.transaction });
   }
 
   async archiveInvoice(id: string): Promise<Invoice> {
@@ -704,8 +745,8 @@ export class InvoiceDbService implements IInvoiceDbService {
 @injectable()
 export class InvoiceLineItemDbService implements IInvoiceLineItemDbService {
 
-  async createInvoiceLineItem(lineItem: InvoiceLineItem): Promise<InvoiceLineItem> {
-    return await lineItem.save();
+  async createInvoiceLineItem(lineItem: InvoiceLineItem, options: TxOptions = {}): Promise<InvoiceLineItem> {
+    return await lineItem.save({ transaction: options.transaction });
   }
 
   async findInvoiceLineItemByUId(invoiceLineItemUId: string): Promise<InvoiceLineItem | null> {
@@ -735,8 +776,8 @@ export class InvoiceLineItemDbService implements IInvoiceLineItemDbService {
 @injectable()
 export class PaymentDbService implements IPaymentDbService {
 
-  async createPayment(payment: Payment): Promise<Payment> {
-    return await payment.save();
+  async createPayment(payment: Payment, options: TxOptions = {}): Promise<Payment> {
+    return await payment.save({ transaction: options.transaction });
   }
 
   async findPaymentByUId(paymentUId: string): Promise<Payment | null> {

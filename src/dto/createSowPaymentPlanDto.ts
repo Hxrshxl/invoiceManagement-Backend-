@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsNumber, IsDateString } from "class-validator";
+import { IsString, IsNotEmpty, IsNumber, IsDateString, Min } from "class-validator";
 
 export class CreateSowPaymentPlanDto {
   @IsString()
@@ -14,6 +14,7 @@ export class CreateSowPaymentPlanDto {
   plannedInvoiceDate: Date;
 
   @IsNumber()
+  @Min(0)
   @IsNotEmpty()
   totalActualAmount: number;
 }

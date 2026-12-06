@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsNumber, IsOptional } from "class-validator";
+import { IsString, IsNotEmpty, IsNumber, IsOptional, Min } from "class-validator";
 
 export class UpdateInvoiceLineItemDto {
   @IsString()
@@ -14,14 +14,17 @@ export class UpdateInvoiceLineItemDto {
   particular?: string;
 
   @IsNumber()
+  @Min(0)
   @IsOptional()
   rate?: number;
 
   @IsNumber()
+  @Min(0)
   @IsOptional()
   unit?: number;
 
   @IsNumber()
+  @Min(0)
   @IsOptional()
   total?: number;
 }

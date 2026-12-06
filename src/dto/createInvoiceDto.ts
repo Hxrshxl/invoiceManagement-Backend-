@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsNumber, IsOptional, IsEnum } from "class-validator";
+import { IsString, IsNotEmpty, IsNumber, IsOptional, IsEnum, Min } from "class-validator";
 
 export enum InvoiceStatus {
   Drafted   = "Drafted",
@@ -24,18 +24,22 @@ export class CreateInvoiceDto {
   status?: InvoiceStatus;
 
   @IsNumber()
+  @Min(0)
   @IsNotEmpty()
   totalInvoiceValue: number;
 
   @IsNumber()
+  @Min(0)
   @IsNotEmpty()
   invoiceAmount: number;
 
   @IsNumber()
+  @Min(0)
   @IsOptional()
   invoiceTaxAmount?: number;
 
   @IsNumber()
+  @Min(0)
   @IsOptional()
   invoiceVersionNo?: number;
 

@@ -9,6 +9,7 @@ import Customer from "../models/customerModel";
 import { ISowPaymentPlan } from "../interfaces/sowPaymentPlanInterface";
 import { CreateSowPaymentPlanDto } from "../dto/createSowPaymentPlanDto";
 import { ISowPaymentPlanDbService, ISowDbService, ICustomerDbService } from "../postgresDB/pgInterface";
+import { round2 } from "../common/money";
 
 @injectable()
 class SowPaymentPlanService {
@@ -38,13 +39,28 @@ class SowPaymentPlanService {
         throw { status: 404, message: "Customer not found" };
       }
 
+      const sowCustomer = await this.customerDbService.findCustomerAnyVersionById(sow.customerId);
+      if (!sowCustomer || sowCustomer.customerUId !== customer.customerUId) {
+        throw { status: 400, message: "This SOW belongs to a different customer" };
+      }
+
+      // DATEONLY columns come back as "YYYY-MM-DD" strings, so compare the date part as text.
+      const day = (d: Date | string) => String(d).slice(0, 10);
+      const planned = day(dto.plannedInvoiceDate);
+      if (planned < day(sow.validFrom) || planned > day(sow.validUpto)) {
+        throw {
+          status: 400,
+          message: `plannedInvoiceDate must be within the SOW's validity (${sow.validFrom} to ${sow.validUpto})`,
+        };
+      }
+
       const totalAlreadyPlanned = await this.sowPaymentPlanDbService.getTotalPlannedAmountBySowId(sow.id);
-      const newTotal            = totalAlreadyPlanned + dto.totalActualAmount;
+      const newTotal            = round2(totalAlreadyPlanned + dto.totalActualAmount);
 
       if (newTotal > sow.totalValue) {
         throw {
           status: 400,
-          message: `Total planned amount ($${newTotal}) exceeds SOW total value ($${sow.totalValue}). Remaining: $${sow.totalValue - totalAlreadyPlanned}`,
+          message: `Total planned amount ($${newTotal}) exceeds SOW total value ($${sow.totalValue}). Remaining: $${round2(sow.totalValue - totalAlreadyPlanned)}`,
         };
       }
 
@@ -52,7 +68,7 @@ class SowPaymentPlanService {
       plan.sowId              = sow.id;
       plan.customerId         = customer.id;
       plan.plannedInvoiceDate = dto.plannedInvoiceDate;
-      plan.totalActualAmount  = dto.totalActualAmount;
+      plan.totalActualAmount  = round2(dto.totalActualAmount);
       plan.version            = 1;
       plan.archive            = false;
 

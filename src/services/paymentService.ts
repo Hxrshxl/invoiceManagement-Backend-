@@ -50,13 +50,20 @@ class PaymentService {
     payment.version        = 1;
     payment.archive        = false;
 
-    const created = await this.paymentDbService.createPayment(payment);
-
-    await this.invoiceDbService.updateInvoicePayment(
-      invoice.id!,          
-      created.id!,
-      dto.paymentDate
-    );
+    // Record the payment and mark the invoice paid together, or not at all.
+    let created: Payment;
+    try {
+      created = await this.invoiceDbService.withTransaction(async (transaction) => {
+        const saved = await this.paymentDbService.createPayment(payment, { transaction });
+        await this.invoiceDbService.updateInvoicePayment(invoice.id!, saved.id!, dto.paymentDate, { transaction });
+        return saved;
+      });
+    } catch (error: any) {
+      if (error?.name === "SequelizeUniqueConstraintError") {
+        throw { status: 409, message: "Payment already recorded for this invoice" };
+      }
+      throw error;
+    }
       this.logger.info(`Payment created with id: ${created.id}`);
 
       return {

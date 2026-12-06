@@ -8,6 +8,7 @@ import { CreateSowPaymentPlanLineItemDto } from "../dto/createSowPaymentPlanLine
 import { UpdateSowPaymentPlanLineItemDto } from "../dto/updateSowPaymentPlanLineItemDto";
 import { ISowPaymentPlanLineItemDbService, ISowPaymentPlanDbService, ISowDbService } from "../postgresDB/pgInterface";
 import { ISowPaymentPlanLineItem } from "../interfaces/sowPaymentPlanLineItemInterface";
+import { lineTotalMatches, round2 } from "../common/money";
 
 @injectable()
 class SowPaymentPlanLineItemService {
@@ -37,6 +38,28 @@ class SowPaymentPlanLineItemService {
         throw { status: 404, message: "SOW not found" };
       }
 
+      // The plan may point at an older version of the SOW, so compare public UIds.
+      const planSow = await this.sowDbService.findSowAnyVersionById(existingPlan.sowId);
+      if (!planSow || planSow.sowUId !== existingSow.sowUId) {
+        throw { status: 400, message: "This payment plan belongs to a different SOW" };
+      }
+
+      if (!lineTotalMatches(dto.rate, dto.unit, dto.total)) {
+        throw {
+          status: 400,
+          message: `total (${dto.total}) must equal rate x unit (${round2(dto.rate * dto.unit)})`,
+        };
+      }
+
+      const alreadyAdded = await this.sowPaymentPlanLineItemDbService.getLineItemsTotalByPlanId(existingPlan.id!);
+      const remaining    = round2(existingPlan.totalActualAmount - alreadyAdded);
+      if (round2(dto.total) > remaining) {
+        throw {
+          status: 400,
+          message: `Line items would add up to ${round2(alreadyAdded + dto.total)}, more than the plan amount (${existingPlan.totalActualAmount}). Remaining: ${remaining}`,
+        };
+      }
+
       const lineItem                    = new SowPaymentPlanLineItem();
       lineItem.sowPaymentPlanId         = existingPlan.id!;
       lineItem.sowId                    = existingSow.id!;
@@ -44,7 +67,7 @@ class SowPaymentPlanLineItemService {
       lineItem.particular               = dto.particular;
       lineItem.rate                     = dto.rate;
       lineItem.unit                     = dto.unit;
-      lineItem.total                    = dto.total;
+      lineItem.total                    = round2(dto.total);
       lineItem.version                  = 1;
       lineItem.archive                  = false;
 
