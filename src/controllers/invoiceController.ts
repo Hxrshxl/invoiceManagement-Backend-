@@ -3,7 +3,8 @@ import { Request, Response } from "express";
 import { Logger } from "winston";
 import TYPES from "../types/inversifyTypes";
 import InvoiceService from "../services/invoiceService";
-import { validateDto } from "../common/typeValidation";
+import { validateDto, isValidDate } from "../common/typeValidation";
+import { invoiceNumber } from "../common/invoicePdf";
 import { UpdateInvoiceDto } from "../dto/updateInvoiceDto";
 
 @injectable()
@@ -19,20 +20,19 @@ class InvoiceController {
   async generateInvoicesForTodayHandler(req: Request, res: Response): Promise<void> {
     try {
       const { date } = req.body;
-      const { invoices, skipped } = await this.invoiceService.generateInvoicesForToday(date);
-
-      let message = "";
-      if (invoices.length > 0 && skipped === 0) {
-        message = `${invoices.length} invoice(s) generated successfully`;
-      } else if (invoices.length > 0 && skipped > 0) {
-        message = `${invoices.length} invoice(s) generated, ${skipped} already invoiced and skipped`;
-      } else if (invoices.length === 0 && skipped > 0) {
-        message = `All ${skipped} payment plan(s) due today have already been invoiced`;
-      } else {
-        message = "No payment plans due today";
+      if (date !== undefined && !isValidDate(date)) {
+        res.status(400).json({ success: false, message: "date must be in YYYY-MM-DD format" });
+        return;
       }
+      const { invoices, skipped, mismatched } = await this.invoiceService.generateInvoicesForToday(date);
 
-      res.status(200).json({ success: true, message, data: invoices });
+      const parts: string[] = [];
+      if (invoices.length) parts.push(`${invoices.length} invoice(s) generated`);
+      if (skipped) parts.push(`${skipped} already invoiced and skipped`);
+      if (mismatched.length) parts.push(`${mismatched.length} not invoiced because line items don't add up to the plan amount`);
+      const message = parts.length ? parts.join(", ") : "No payment plans due today";
+
+      res.status(200).json({ success: true, message, data: invoices, mismatched });
     } catch (error: any) {
       this.logger.error("Error in generateInvoicesForTodayHandler", error);
       res.status(error.status || 500).json({ success: false, message: error.message || "Internal server error" });
@@ -60,7 +60,7 @@ class InvoiceController {
       if (exportPdf === true) {
         const pdfBuffer = await this.invoiceService.generateInvoicePdf(invoiceUId);
         res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", `attachment; filename=invoice-${invoiceUId}.pdf`);
+        res.setHeader("Content-Disposition", `attachment; filename=${invoiceNumber(invoiceUId)}.pdf`);
         res.send(pdfBuffer);
         return;
       }

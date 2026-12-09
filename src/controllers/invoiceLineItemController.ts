@@ -34,12 +34,15 @@ class InvoiceLineItemController {
 
   async getInvoiceLineItemsByInvoiceIdHandler(req: Request, res: Response): Promise<void> {
     try {
-      const { invoiceId } = req.body;
-      if (!invoiceId) {
-        res.status(400).json({ success: false, message: "invoiceId is required" });
+      // invoiceUId is the public id; invoiceId (the internal id) still works for older clients.
+      const { invoiceUId, invoiceId } = req.body;
+      if (!invoiceUId && !invoiceId) {
+        res.status(400).json({ success: false, message: "invoiceUId is required" });
         return;
       }
-      const lineItems = await this.invoiceLineItemService.getInvoiceLineItemsByInvoiceId(invoiceId);
+      const lineItems = invoiceUId
+        ? await this.invoiceLineItemService.getInvoiceLineItemsByInvoiceUId(invoiceUId)
+        : await this.invoiceLineItemService.getInvoiceLineItemsByInvoiceId(invoiceId);
       res.status(200).json({ success: true, message: "Invoice Line Items fetched successfully", data: lineItems });
     } catch (error: any) {
       this.logger.error("Error in getInvoiceLineItemsByInvoiceIdHandler", error);
