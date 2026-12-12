@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "migrate": "ts-node src/postgresDB/migrate.ts",
     "migrate:prod": "node dist/postgresDB/migrate.js",
+    "test": "jest --runInBand",
     "dump:src": "node scripts/dump-src-to-txt.js"
   },
   "dependencies": {
@@ -26,10 +27,15 @@
   },
   "devDependencies": {
     "@types/express": "^4.17.21",
+    "@types/jest": "^29.5.14",
     "@types/node": "^20.14.9",
     "@types/pdfkit": "^0.17.5",
+    "@types/supertest": "^7.2.1",
     "@types/validator": "^13.12.0",
+    "jest": "^29.7.0",
     "nodemon": "^3.1.4",
+    "supertest": "^7.3.2",
+    "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.5.3"
