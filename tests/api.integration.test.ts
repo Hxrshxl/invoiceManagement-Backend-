@@ -36,9 +36,13 @@ describeDb("API against Postgres", () => {
   };
   const ids: Record<string, string> = {};
 
-  it("reports health without a key, and needs a key for /api", async () => {
+  it("serves the landing page and health without a key, and needs a key for /api", async () => {
     expect((await request(app).get("/health")).status).toBe(200);
     expect((await request(app).post("/api/invoices/getAllInvoices")).status).toBe(401);
+
+    const page = await request(app).get("/");
+    expect(page.status).toBe(200);
+    expect(page.text).toContain("<title>Invoice API");
   });
 
   it("sets up an organization, customers and a SOW", async () => {

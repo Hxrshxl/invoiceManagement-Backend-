@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import path from "path";
 import express, { Application, Request, Response, NextFunction, Router } from "express";
 import { Container } from "inversify";
 import { Logger } from "winston";
@@ -35,6 +36,9 @@ export function createApp({ container, sequelize, apiKeys }: AppOptions): Applic
       res.status(503).json({ status: "error", message: "Database unreachable" });
     }
   });
+
+  // The landing page in /site, served at /.
+  app.use(express.static(path.resolve(__dirname, "../site")));
 
   app.use("/api", apiKeyAuth(apiKeys));
 
