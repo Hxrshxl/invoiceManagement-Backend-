@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "nodemon --watch src --ext ts --exec ts-node -r tsconfig-paths/register src/server.ts",
     "build": "tsc",
+    "build:web": "npm --prefix web ci && npm --prefix web run build",
     "start": "node dist/server.js",
     "migrate": "ts-node src/postgresDB/migrate.ts",
     "migrate:prod": "node dist/postgresDB/migrate.js",

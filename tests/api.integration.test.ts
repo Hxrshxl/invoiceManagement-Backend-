@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import request from "supertest";
 import type { Application } from "express";
 import type { Sequelize } from "sequelize";
@@ -40,9 +42,12 @@ describeDb("API against Postgres", () => {
     expect((await request(app).get("/health")).status).toBe(200);
     expect((await request(app).post("/api/invoices/getAllInvoices")).status).toBe(401);
 
-    const page = await request(app).get("/");
-    expect(page.status).toBe(200);
-    expect(page.text).toContain("<title>Invoice API");
+    // The landing page is served once web/ has been built (npm run build:web).
+    if (fs.existsSync(path.resolve(__dirname, "../web/dist/index.html"))) {
+      const page = await request(app).get("/");
+      expect(page.status).toBe(200);
+      expect(page.text).toContain("<title>Invoice API");
+    }
   });
 
   it("sets up an organization, customers and a SOW", async () => {

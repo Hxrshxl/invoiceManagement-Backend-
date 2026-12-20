@@ -37,8 +37,8 @@ export function createApp({ container, sequelize, apiKeys }: AppOptions): Applic
     }
   });
 
-  // The landing page in /site, served at /.
-  app.use(express.static(path.resolve(__dirname, "../site")));
+  // The landing page (web/, a Vite + React app), served at / once built.
+  app.use(express.static(path.resolve(__dirname, "../web/dist")));
 
   app.use("/api", apiKeyAuth(apiKeys));
 

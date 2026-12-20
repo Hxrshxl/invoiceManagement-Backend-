@@ -129,13 +129,21 @@ src/
   dto/             request validation (class-validator)
   common/          money helpers, PDF rendering
   middleware/      API key auth, error handlers
-site/              static landing page, served at /
+web/               landing page (Vite + React), served at /
 tests/
 ```
 
 ## Landing page
 
-`site/` holds a static landing page. The API serves it at `/`. To host it on its own, import the repo on Vercel with **Root Directory** set to `site` and the framework preset set to **Other**; there's nothing to build.
+`web/` is the landing page: a Vite + React + Tailwind app.
+
+```sh
+cd web
+npm install
+npm run dev        # http://localhost:5173
+```
+
+`npm run build:web` (from the repo root) builds it into `web/dist`. The API then serves it at `/`, and the Docker image builds it in. To host it on its own, import the repo on Vercel with **Root Directory** set to `web`; Vercel detects Vite.
 
 ## Deploying
 
